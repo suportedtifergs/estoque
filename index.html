@@ -1,0 +1,2796 @@
+﻿<!DOCTYPE html>
+<!-- FERGS — Controle de logística. Arquivo autônomo: HTML, CSS e JavaScript.
+  MANUTENÇÃO: procure os blocos numerados no script.
+  Fluxo: conectar → consultar n8n → filtrar/ordenar → exibir → salvar alterações.
+  Dados persistentes e auditoria ficam no Google Sheets, acessado pelo n8n. -->
+<html lang="pt-BR">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <title>
+   FERGS · Logística
+  </title>
+  <style>
+   /* ESTILOS — base visual seguida dos ajustes compactos e responsivos.
+      A ordem das regras faz parte da cascata: mantenha-a ao alterar o layout.
+      Algumas regras anteriores são sobrescritas pelas posteriores. */
+
+
+   * {
+     box-sizing: border-box
+   }
+
+
+   body {
+     margin: 0;
+     background: #f3f6f9;
+     color: #193648;
+     font: 16px/1.5 system-ui, sans-serif
+   }
+
+
+   header {
+     background: #193648;
+     color: white;
+     padding: 20px 5%;
+     display: flex;
+     justify-content: space-between;
+     align-items: center;
+     gap: 18px
+   }
+
+
+   .brand {
+     font-weight: 750;
+     letter-spacing: .1em
+   }
+
+
+   .brand span {
+     font-weight: 400;
+     letter-spacing: 0;
+     color: #b6cbd9
+   }
+
+
+   main {
+     max-width: 1920px;
+     margin: auto;
+     padding: 28px 5% 40px
+   }
+
+
+   h1 {
+     font-size: 30px;
+     letter-spacing: -.035em;
+     margin: 0 0 6px
+   }
+
+
+   h2 {
+     font-size: 18px;
+     margin: 0 0 12px
+   }
+
+
+   p {
+     margin: 0
+   }
+
+
+   .muted {
+     color: #5b6c7a
+   }
+
+
+   .intro {
+     display: flex;
+     justify-content: space-between;
+     align-items: center;
+     gap: 20px
+   }
+
+
+   .freight {
+     background: #dcf8ef;
+     color: #166147;
+     border: 1px solid #a9decc;
+     border-radius: 6px;
+     padding: 8px 12px;
+     font-size: 14px
+   }
+
+
+   .stats {
+     display: grid;
+     grid-template-columns: repeat(3, 1fr);
+     gap: 18px;
+     margin: 24px 0
+   }
+
+
+   .stat {
+     background: white;
+     border: 1px solid #dae2e9;
+     border-top: 3px solid #193648;
+     border-radius: 8px;
+     padding: 16px 20px
+   }
+
+
+   .stat:last-child {
+     border-top-color: #167567
+   }
+
+
+   .stat span {
+     display: block;
+     color: #5b6c7a;
+     font-size: 14px
+   }
+
+
+   .stat strong {
+     font-size: 34px
+   }
+
+
+   .sync {
+     display: flex;
+     justify-content: space-between;
+     gap: 20px;
+     align-items: center;
+     margin: 18px 0;
+     font-size: 14px
+   }
+
+
+   .panel,
+   details {
+     background: white;
+     border: 1px solid #dae2e9;
+     border-radius: 8px
+   }
+
+
+   .toolbar {
+     padding: 20px;
+     display: flex;
+     align-items: center;
+     justify-content: space-between;
+     gap: 20px;
+     border-bottom: 1px solid #e5eaf0
+   }
+
+
+   .controls {
+     display: flex;
+     gap: 10px;
+     flex-wrap: wrap
+   }
+
+
+   .controls input {
+     width: 280px
+   }
+
+
+   input,
+   select,
+   button {
+     font: inherit;
+     border: 1px solid #bccbd6;
+     border-radius: 6px;
+     padding: 9px 12px;
+     color: inherit
+   }
+
+
+   input,
+   select {
+     background: white
+   }
+
+
+   button {
+     background: #193648;
+     color: white;
+     border-color: #193648;
+     cursor: pointer;
+     font-size: 14px;
+     font-weight: 600
+   }
+
+
+   button.secondary {
+     background: white;
+     color: #193648
+   }
+
+
+   button:disabled {
+     opacity: .55;
+     cursor: wait
+   }
+
+
+   input:focus,
+   select:focus,
+   button:focus-visible,
+   summary:focus-visible {
+     outline: 2px solid #167567;
+     outline-offset: 2px
+   }
+
+
+   .table-wrap {
+     overflow: auto
+   }
+
+
+   table {
+     width: 100%;
+     border-collapse: collapse;
+     white-space: nowrap
+   }
+
+
+   th {
+     text-align: left;
+     background: #f8fafc;
+     color: #5b6c7a;
+     font-size: 14px;
+     font-weight: 600;
+     padding: 14px 18px
+   }
+
+
+   td {
+     padding: 15px 18px;
+     border-top: 1px solid #edf0f4;
+     font-size: 14px
+   }
+
+
+   td:first-child {
+     font-size: 15px;
+     font-weight: 600;
+     white-space: normal;
+     min-width: 260px
+   }
+
+
+   tbody tr:hover {
+     background: #f7fafb
+   }
+
+
+   .status {
+     display: inline-block;
+     padding: 4px 9px;
+     border-radius: 5px;
+     font-size: 14px
+   }
+
+
+   .pending {
+     background: #fff5de;
+     color: #80570d
+   }
+
+
+   .delivered {
+     background: #dcf8ef;
+     color: #166147
+   }
+
+
+   .delivery span,
+   .delivery small {
+     display: block;
+     font-size: 14px
+   }
+
+
+   .delivery small {
+     color: #5b6c7a
+   }
+
+
+   .empty {
+     text-align: center;
+     padding: 38px 20px;
+     color: #5b6c7a
+   }
+
+
+   .foot {
+     padding: 14px 20px;
+     background: #f8fafc;
+     color: #5b6c7a;
+     font-size: 14px;
+     border-top: 1px solid #e5eaf0
+   }
+
+
+   .note {
+     margin-top: 16px;
+     color: #5b6c7a;
+     font-size: 14px
+   }
+
+
+   details {
+     margin: 20px 0
+   }
+
+
+   summary {
+     padding: 14px 18px;
+     cursor: pointer;
+     font-weight: 600
+   }
+
+
+   .setup {
+     padding: 4px 18px 18px
+   }
+
+
+   .fields {
+     display: grid;
+     grid-template-columns: repeat(2, 1fr);
+     gap: 14px;
+     margin-bottom: 14px
+   }
+
+
+   .fields label {
+     display: flex;
+     flex-direction: column;
+     gap: 6px;
+     font-size: 14px
+   }
+
+
+   .fields input {
+     width: 100%;
+     font-size: 16px
+   }
+
+
+   .setup-actions {
+     display: flex;
+     gap: 10px;
+     align-items: center;
+     flex-wrap: wrap
+   }
+
+
+   .setup-actions small {
+     color: #5b6c7a;
+     font-size: 14px
+   }
+
+
+   .message {
+     padding: 12px 16px;
+     border-radius: 6px;
+     margin: 14px 0;
+     font-size: 14px
+   }
+
+
+   .error {
+     background: #fff0ef;
+     color: #a12c22
+   }
+
+
+   .success {
+     background: #dcf8ef;
+     color: #166147
+   }
+
+
+   .warning {
+     background: #fff5de;
+     color: #80570d
+   }
+
+
+   dialog {
+     border: 1px solid #dae2e9;
+     border-radius: 10px;
+     max-width: 500px;
+     width: calc(100% - 32px);
+     padding: 24px;
+     color: #193648
+   }
+
+
+   dialog::backdrop {
+     background: #19364880
+   }
+
+
+   .dialog-actions {
+     display: flex;
+     justify-content: flex-end;
+     gap: 10px;
+     margin-top: 20px
+   }
+
+
+   .dialog-actions button {
+     min-width: 90px
+   }
+
+
+   .dialog-note {
+     color: #5b6c7a;
+     font-size: 14px;
+     margin-top: 12px
+   }
+
+
+   [hidden] {
+     display: none !important
+   }
+
+
+   @media(max-width:760px) {
+     header {
+       padding: 16px 20px
+     }
+
+
+     header>span {
+       display: none
+     }
+
+
+     main {
+       padding: 24px 16px
+     }
+
+
+     .intro {
+       display: block
+     }
+
+
+     .freight {
+       display: inline-block;
+       margin-top: 14px
+     }
+
+
+     h1 {
+       font-size: 26px
+     }
+
+
+     .stats {
+       gap: 8px
+     }
+
+
+     .stat {
+       padding: 12px
+     }
+
+
+     .stat strong {
+       font-size: 28px
+     }
+
+
+     .toolbar,
+     .sync {
+       align-items: stretch;
+       flex-direction: column
+     }
+
+
+     .controls {
+       flex-direction: column
+     }
+
+
+     .controls input {
+       width: 100%
+     }
+
+
+     .fields {
+       grid-template-columns: 1fr
+     }
+   }
+
+
+   .table-wrap {
+     max-height: 65vh
+   }
+
+
+   thead th {
+     position: sticky;
+     top: 0;
+     z-index: 3
+   }
+
+
+   th:first-child,
+   td:first-child {
+     position: sticky;
+     left: 0;
+     z-index: 2;
+     min-width: 178px;
+     background: #fff
+   }
+
+
+   th:first-child {
+     z-index: 5;
+     background: #f8fafc
+   }
+
+
+   td:nth-child(2) {
+     min-width: 250px;
+     max-width: 320px;
+     white-space: normal;
+     font-weight: 600
+   }
+
+
+   td:first-child select {
+     width: 165px;
+     font-weight: 600;
+     font-size: 13px
+   }
+
+
+   td {
+     padding: 12px
+   }
+
+
+   td.wrap {
+     max-width: 260px;
+     min-width: 190px;
+     white-space: normal
+   }
+
+
+   .stage-0 {
+     background: #a4c2f4 !important;
+     color: #172d50
+   }
+
+
+   .stage-1 {
+     background: #ffe599 !important;
+     color: #5b4500
+   }
+
+
+   .stage-2 {
+     background: #b6d7a8 !important;
+     color: #1d4016
+   }
+
+
+   .stage-3,
+   .stage-4 {
+     background: #ea4335 !important;
+     color: white
+   }
+
+
+   .sub {
+     display: block;
+     color: #5b6c7a;
+     font-size: 12px;
+     font-weight: 400
+   }
+
+
+   .row-actions {
+     display: flex;
+     gap: 8px;
+     align-items: center;
+     margin-top: 8px
+   }
+
+
+   .edit-dialog {
+     max-width: 700px
+   }
+
+
+   .edit-dialog textarea {
+     font: inherit;
+     padding: 10px;
+     border: 1px solid #bccbd6;
+     border-radius: 6px;
+     min-height: 100px
+   }
+
+
+   .wide {
+     grid-column: 1/-1
+   }
+
+
+   .legend {
+     display: flex;
+     gap: 10px;
+     flex-wrap: wrap;
+     margin-bottom: 18px
+   }
+
+
+   .legend span {
+     padding: 4px 8px;
+     border-radius: 5px;
+     font-size: 12px
+   }
+
+
+   .controls {
+     justify-content: flex-end
+   }
+
+
+   .toolbar {
+     align-items: flex-start
+   }
+
+
+   .fields select {
+     width: 100%
+   }
+
+
+   button[aria-pressed="true"] {
+     background: #167567;
+     color: white;
+     border-color: #167567
+   }
+
+
+   /* Lista compacta: todas as colunas usam a largura disponível. */
+   main {
+     max-width: none;
+     padding: 24px 18px 36px
+   }
+
+
+   .panel,
+   .table-wrap {
+     min-width: 0;
+     max-width: 100%
+   }
+
+
+   table {
+     table-layout: fixed;
+     width: 100%;
+     white-space: normal
+   }
+
+
+   table th,
+   table td {
+     padding: 9px 6px;
+     font-size: 13px;
+     min-width: 0;
+     max-width: none;
+     white-space: normal;
+     overflow-wrap: anywhere;
+     vertical-align: middle
+   }
+
+
+   table th:first-child,
+   table td:first-child {
+     min-width: 0;
+     font-size: 13px
+   }
+
+
+   table td:nth-child(2),
+   table td.wrap {
+     min-width: 0;
+     max-width: none
+   }
+
+
+   table td:first-child select {
+     width: 100%;
+     max-width: 100%;
+     min-width: 0;
+     padding: 7px 3px;
+     font-size: 12px
+   }
+
+
+   table .sub {
+     font-size: 11px;
+     overflow-wrap: anywhere
+   }
+
+
+   table button,
+   table .status,
+   table .delivery span,
+   table .delivery small {
+     font-size: 13px;
+     max-width: 100%;
+     white-space: normal;
+     overflow-wrap: anywhere
+   }
+
+
+   table button {
+     padding: 7px 8px
+   }
+
+
+   table th:nth-child(1) {
+     width: 10%
+   }
+
+
+   table th:nth-child(2) {
+     width: 17%
+   }
+
+
+   table th:nth-child(3),
+   table th:nth-child(4),
+   table th:nth-child(5) {
+     width: 5%
+   }
+
+
+   table th:nth-child(6) {
+     width: 7%
+   }
+
+
+   table th:nth-child(7) {
+     width: 12%
+   }
+
+
+   table th:nth-child(8) {
+     width: 6%
+   }
+
+
+   table th:nth-child(9) {
+     width: 9%
+   }
+
+
+   table th:nth-child(10) {
+     width: 3%
+   }
+
+
+   table th:nth-child(11) {
+     width: 8%
+   }
+
+
+   table th:nth-child(12) {
+     width: 13%
+   }
+
+
+   /* Filtros em linha no desktop, com quebra automática em telas menores. */
+   .toolbar {
+     align-items: center;
+     flex-direction: row;
+     flex-wrap: wrap;
+     gap: 12px;
+     padding: 14px;
+     overflow: visible
+   }
+
+
+   .toolbar h2 {
+     flex: 0 0 auto;
+     white-space: nowrap;
+     margin: 0;
+     font-size: 17px
+   }
+
+
+   .toolbar .controls {
+     display: grid;
+     grid-template-columns: auto minmax(140px, 1.3fr) repeat(3, minmax(108px, 1fr)) minmax(150px, 1.2fr);
+     flex: 1 1 860px;
+     min-width: 0;
+     align-items: center;
+     gap: 6px
+   }
+
+
+   .toolbar .controls>* {
+     width: 100%;
+     min-width: 0;
+     max-width: 100%;
+     height: 40px;
+     font-size: 13px;
+     padding: 8px 7px
+   }
+
+
+   .toolbar .controls button {
+     white-space: nowrap
+   }
+
+
+   @media(max-width:1000px) {
+     .toolbar .controls {
+       grid-template-columns: repeat(3, minmax(0, 1fr))
+     }
+   }
+
+
+   @media(max-width:600px) {
+     main {
+       padding: 18px 8px
+     }
+
+
+     .toolbar .controls {
+       grid-template-columns: repeat(2, minmax(0, 1fr))
+     }
+   }
+
+
+   /* Resumo e ações compactos para ampliar a área dos pedidos. */
+   .stats {
+     grid-template-columns: repeat(3, minmax(0, 1fr));
+     width: 100%;
+     max-width: 620px;
+     gap: 10px;
+     margin: 12px 0 8px
+   }
+
+
+   .stat {
+     padding: 7px 12px;
+     text-align: center;
+     display: flex;
+     flex-direction: column;
+     align-items: center;
+     justify-content: center;
+     border-top-width: 2px
+   }
+
+
+   .stat span {
+     font-size: 12px;
+     line-height: 1.3
+   }
+
+
+   .stat strong {
+     font-size: 24px;
+     line-height: 1.15;
+     margin-top: 2px
+   }
+
+
+   .sync {
+     margin: 6px 0;
+     font-size: 12px
+   }
+
+
+   .status-toolbar {
+     display: flex;
+     align-items: center;
+     justify-content: space-between;
+     gap: 12px;
+     margin: 6px 0 10px;
+     flex-wrap: wrap
+   }
+
+
+   .status-toolbar .legend {
+     margin: 0;
+     gap: 7px;
+     align-items: center
+   }
+
+
+   .sync-actions {
+     display: flex;
+     flex-direction: row;
+     gap: 7px;
+     margin-left: auto
+   }
+
+
+   .sync-actions button {
+     width: auto;
+     padding: 6px 10px;
+     font-size: 13px;
+     white-space: nowrap
+   }
+
+
+   .status-toolbar {
+     display: grid;
+     grid-template-columns: auto minmax(360px, 540px) auto;
+     align-items: center;
+     gap: 14px
+   }
+
+
+   .status-toolbar .stats {
+     width: 100%;
+     max-width: none;
+     margin: 0;
+     gap: 8px
+   }
+
+
+   .status-toolbar .legend {
+     min-width: 0
+   }
+
+
+   .status-toolbar .sync-actions {
+     margin-left: 0;
+     justify-self: end
+   }
+
+
+   #configuration {
+     font-size: 15px
+   }
+
+
+   #configuration .fields label,
+   #configuration .setup-actions small,
+   #configuration button {
+     font-size: 13px
+   }
+
+
+   #configuration .fields input {
+     font-size: 15px
+   }
+
+
+   @media(max-width:1050px) {
+     .status-toolbar {
+       grid-template-columns: minmax(0, 1fr) auto
+     }
+
+
+     .status-toolbar .stats {
+       grid-column: 1/-1;
+       grid-row: 2;
+       max-width: 540px;
+       justify-self: center
+     }
+   }
+
+
+   @media(max-width:600px) {
+     .status-toolbar {
+       grid-template-columns: minmax(0, 1fr)
+     }
+
+
+     .status-toolbar .stats {
+       grid-column: 1;
+       grid-row: auto
+     }
+
+
+     .status-toolbar .sync-actions {
+       justify-self: end
+     }
+   }
+
+
+   /* Operação manual imediatamente após Status. */
+   table td:nth-child(2) {
+     font-weight: 400
+   }
+
+
+   table td:nth-child(3) {
+     font-weight: 600
+   }
+
+
+   table .operation-select {
+     width: 100%;
+     max-width: 100%;
+     min-width: 0;
+     padding: 7px 3px;
+     font-size: 12px;
+     font-weight: 600;
+     background: #edf3f8;
+     color: #193648
+   }
+
+
+   table th:nth-child(1) {
+     width: 10%
+   }
+
+
+   table th:nth-child(2) {
+     width: 14%
+   }
+
+
+   table th:nth-child(3) {
+     width: 15%
+   }
+
+
+   table th:nth-child(4),
+   table th:nth-child(5),
+   table th:nth-child(6) {
+     width: 5%
+   }
+
+
+   table th:nth-child(7) {
+     width: 7%
+   }
+
+
+   table th:nth-child(8) {
+     width: 6%
+   }
+
+
+   table th:nth-child(9) {
+     width: 9%
+   }
+
+
+   table th:nth-child(10) {
+     width: 3%
+   }
+
+
+   table th:nth-child(11) {
+     width: 9%
+   }
+
+
+   table th:nth-child(12) {
+     width: 12%
+   }
+
+
+   /* Resumo no topo, identificação abaixo e ações separadas dos filtros. */
+   .intro {
+     display: grid;
+     grid-template-columns: minmax(0, 1fr) minmax(360px, 540px) minmax(0, 1fr);
+     align-items: center;
+     gap: 16px
+   }
+
+
+   .intro .stats {
+     margin: 0;
+     width: 100%;
+     max-width: 540px;
+     gap: 8px
+   }
+
+
+   .intro .freight {
+     margin: 0;
+     white-space: nowrap;
+     justify-self: end
+   }
+
+
+   .stat:nth-child(1) {
+     background: #eaf1fb;
+     border-color: #cdddef;
+     border-top-color: #7e9fc8
+   }
+
+
+   .stat:nth-child(2) {
+     background: #fff4dd;
+     border-color: #eedcaf;
+     border-top-color: #d5b46b
+   }
+
+
+   .stat:nth-child(3) {
+     background: #e7f3eb;
+     border-color: #c8e1d0;
+     border-top-color: #78ad8a
+   }
+
+
+   .stat span {
+     color: #405366
+   }
+
+
+   .status-toolbar {
+     display: flex;
+     justify-content: flex-end;
+     margin: 6px 0 10px;
+     gap: 0
+   }
+
+
+   .status-toolbar .sync-actions {
+     margin-left: auto;
+     flex-wrap: wrap;
+     justify-content: flex-end
+   }
+
+
+   .toolbar .controls {
+     grid-template-columns: minmax(105px, 1fr) minmax(145px, 1.3fr) minmax(115px, 1fr) minmax(145px, 1.2fr) minmax(110px, 1fr) minmax(160px, 1.4fr)
+   }
+
+
+   .change-log {
+     font-size: 11px;
+     line-height: 1.35
+   }
+
+
+   .change-log+.change-log {
+     margin-top: 6px;
+     padding-top: 5px;
+     border-top: 1px solid #e5eaf0
+   }
+
+
+   @media(max-width:1100px) {
+     .intro {
+       grid-template-columns: minmax(0, 1fr) auto
+     }
+
+
+     .intro .stats {
+       grid-column: 1/-1;
+       grid-row: 2;
+       justify-self: center
+     }
+
+
+     .toolbar .controls {
+       grid-template-columns: repeat(3, minmax(0, 1fr))
+     }
+   }
+
+
+   @media(max-width:600px) {
+     .intro {
+       grid-template-columns: minmax(0, 1fr)
+     }
+
+
+     .intro .stats {
+       grid-column: 1;
+       grid-row: 2
+     }
+
+
+     .intro .freight {
+       justify-self: start
+     }
+
+
+     .toolbar .controls {
+       grid-template-columns: repeat(2, minmax(0, 1fr))
+     }
+   }
+   /* Sincronização manual destacada à esquerda; demais ações seguem à direita. */
+   .status-toolbar { justify-content:space-between; gap:10px; }
+   #syncNow { background:#1769aa; border-color:#1769aa; padding:7px 12px; }
+   #syncNow:hover:not(:disabled) { background:#12558a; }
+
+
+   /* Cores suaves aplicadas a todas as células, incluindo a coluna fixa Status. */
+   tr.order-stage-0 { --row-color:#edf3fc; }
+   tr.order-stage-1 { --row-color:#fff7df; }
+   tr.order-stage-2 { --row-color:#edf6e8; }
+   tr.order-stage-3 { --row-color:#fbe9e7; }
+   tr.order-stage-4 { --row-color:#ffe9df; }
+   tbody tr[class*="order-stage-"] > td { background:var(--row-color,#fff); }
+   tbody tr[class*="order-stage-"]:hover > td { box-shadow:inset 0 0 0 999px #19364806; }
+   .manifest-check { display:flex; align-items:center; gap:5px; font-size:11px; font-weight:400; margin-top:5px; }
+   .manifest-check input { width:15px; height:15px; padding:0; margin:0; cursor:pointer; }
+   #manifestDialog { max-width:1000px; max-height:90vh; overflow:auto; }
+   #manifestPreview { margin-top:16px; }
+   .manifest-sheet { color:#111; background:#fff; font:12px/1.45 Arial,sans-serif; }
+   .manifest-sheet h2 { font-size:20px; margin:0 0 12px; }
+   .manifest-sheet th:nth-child(6) { width:30%!important; }
+   .manifest-sheet p { margin:6px 0; }
+   .manifest-sheet table { table-layout:fixed; width:100%; margin:16px 0; }
+   .manifest-sheet th,.manifest-sheet td { position:static!important; min-width:0!important; width:auto!important; font:11px/1.4 Arial,sans-serif!important; padding:6px!important; border:1px solid #999; background:white!important; overflow-wrap:anywhere; }
+   .manifest-signature { margin-top:32px; line-height:2.4; break-inside:avoid; }
+   .manifest-sheet + .manifest-sheet { margin-top:32px; padding-top:24px; border-top:2px dashed #aaa; }
+   #manifestPrint { display:none; }
+   @media print {
+     @page { size:A4 portrait; margin:14mm; }
+     body { margin:0; background:white; }
+     body > :not(#manifestPrint) { display:none!important; }
+     #manifestPrint { display:block!important; }
+     .manifest-sheet + .manifest-sheet { break-before:page; margin:0; padding:0; border:0; }
+     .manifest-sheet thead { display:table-header-group; }
+     .manifest-sheet tr { break-inside:avoid; }
+   }
+   /* Cadastro manual: formulário integrado, sem alterar as colunas da tabela. */
+   .primary-actions { display:flex; gap:8px; flex-wrap:wrap; }
+   #newManual { background:#6d4194; border-color:#6d4194; padding:7px 12px; }
+   #newManual:hover:not(:disabled) { background:#563077; }
+   .manual-badge { display:inline-block; background:#eee1f8; color:#62378c; padding:2px 5px; border-radius:4px; font-size:10px; font-weight:700; margin:4px 0; }
+   #manualDialog { max-width:740px; max-height:90vh; overflow:auto; }
+   #manualDialog textarea { width:100%; min-height:80px; font:inherit; border:1px solid #bccbd6; border-radius:6px; padding:9px 12px; }
+   #manualDialog .wide { grid-column:1/-1; }
+   #manualDialog label { font-size:13px; }
+   /* Histórico somente leitura: tabela independente, sem alterar os filtros do estoque. */
+   #historyDialog { width: min(1400px, 96vw); max-width: 96vw; max-height: 90vh; }
+   .history-filters { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
+   .history-filters label { display: grid; gap: 5px; }
+   .history-filters label:nth-child(3) { flex: 1; min-width: 220px; }
+   .history-scroll { overflow: auto; max-height: 55vh; }
+   .history-table { width: 100%; table-layout: auto; }
+   .history-table th, .history-table td { width: auto !important; min-width: 70px; padding: 8px; white-space: normal; overflow-wrap: anywhere; }
+   .history-table th:first-child, .history-table td:first-child { min-width: 180px; }
+   .history-table details { min-width: 100px; }
+   .history-table details[open] { min-width: 230px; }
+   /* Centraliza o resumo e o título em todas as larguras de tela. */
+   .intro {
+     display: flex;
+     flex-direction: column;
+     align-items: center;
+     gap: 8px;
+     text-align: center;
+   }
+   .intro .stats {
+     width: 100%;
+     max-width: 540px;
+     margin: 0 auto;
+   }
+   .intro .freight {
+     align-self: center;
+     margin: 0;
+     text-align: center;
+   }
+   /* Cabeçalho compacto: título à esquerda, identificação central e responsável à direita. */
+   header {
+     display: grid;
+     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+     gap: 12px;
+     padding: 9px 18px;
+   }
+   header h1 { font-size: 22px; line-height: 1.2; margin: 0; }
+   header .header-label {
+     display: inline-block;
+     justify-self: center;
+     margin: 0;
+     padding: 4px 10px;
+     font-size: 12px;
+     white-space: nowrap;
+   }
+   header #operator { justify-self: end; text-align: right; font-size: 12px; overflow-wrap: anywhere; }
+   main { padding-top: 10px; }
+   .intro { gap: 0; margin-bottom: 8px; }
+   @media (max-width: 760px) {
+     header { grid-template-columns: minmax(0, 1fr) auto; padding: 8px; gap: 8px; }
+     header h1 { font-size: 17px; }
+     header .header-label { font-size: 10px; padding: 3px 6px; }
+   }
+
+
+   .access-card {
+     width: min(420px, calc(100% - 32px));
+     margin: clamp(24px, 6vw, 64px) auto;
+     padding: clamp(20px, 4vw, 32px);
+     background: #fff;
+     border: 1px solid #dae2e9;
+     border-radius: 12px;
+     box-shadow: 0 6px 20px rgba(25, 54, 72, .08);
+   }
+
+
+   .access-card-wide {
+     width: min(560px, calc(100% - 32px));
+   }
+
+
+   .access-card h2 {
+     margin: 0 0 18px;
+     font-size: clamp(20px, 4vw, 24px);
+   }
+
+
+   .access-card .access-intro {
+     margin: -6px 0 20px;
+     color: #5b6c7a;
+   }
+
+
+   .access-card .access-form,
+   .access-card .access-credential {
+     display: grid;
+     gap: 16px;
+   }
+
+
+   .access-card .access-field:not([hidden]) {
+     display: grid;
+     min-width: 0;
+     gap: 6px;
+   }
+
+
+   .access-card label {
+     font-size: 14px;
+     font-weight: 650;
+     line-height: 1.4;
+   }
+
+
+   .access-card input,
+   .access-card textarea {
+     width: 100%;
+     min-width: 0;
+     min-height: 42px;
+     padding: 9px 12px;
+     font-size: 16px;
+   }
+
+
+   .access-card textarea {
+     resize: vertical;
+   }
+
+
+   .access-card button {
+     justify-self: start;
+     max-width: 100%;
+     min-height: 42px;
+   }
+
+
+   #setup button {
+     width: 100%;
+   }
+
+
+   .access-card .message {
+     margin: 0;
+   }
+
+
+   .access-card .access-credential {
+     margin-top: 24px;
+     padding-top: 20px;
+     border-top: 1px solid #dae2e9;
+   }
+  </style>
+ </head>
+ <body>
+  <!-- Cabeçalho e identificação da conexão. -->
+  <header>
+   <div>
+    <h1>
+     FERGS | Separação e Entregas
+    </h1>
+   </div>
+   <span class="freight header-label">CONTROLE DE LOGÍSTICA</span>
+   <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px">
+   <span id="operator">
+    Entre para acessar
+   </span>
+   <button class="secondary" hidden id="disconnect" type="button">Sair</button>
+   </div>
+  </header>
+  <section id="login" class="access-card" aria-labelledby="loginTitle">
+   <h2 id="loginTitle">Entrar no estoque</h2>
+   <form id="setup" class="access-form">
+    <div class="access-field">
+     <label for="usuario">Usuário:</label>
+     <input id="usuario" autocomplete="username" maxlength="40" required>
+    </div>
+    <div class="access-field">
+     <label for="senha">Senha:</label>
+     <input id="senha" type="password" autocomplete="current-password" maxlength="256" required>
+    </div>
+    <button id="connect" type="submit">Entrar</button>
+    <p id="loginError" class="message error" role="alert" hidden></p>
+   </form>
+  </section>
+  <section id="cadastro" class="access-card access-card-wide" aria-labelledby="cadastroTitle" hidden>
+   <h2 id="cadastroTitle">Cadastrar operador do estoque</h2>
+   <p class="access-intro">Gere os dados nesta máquina e cole a linha na aba Usuarios, a partir da coluna A.</p>
+   <form id="cadastroForm" class="access-form">
+    <div class="access-field">
+     <label for="cadastroUsuario">Usuário:</label>
+     <input id="cadastroUsuario" name="usuario" maxlength="40" required autocomplete="off">
+    </div>
+    <div class="access-field">
+     <label for="cadastroNome">Nome do operador:</label>
+     <input id="cadastroNome" name="nome" maxlength="100" required autocomplete="off">
+    </div>
+    <div class="access-field">
+     <label for="cadastroSenha">Senha individual:</label>
+     <input id="cadastroSenha" name="senha" type="password" minlength="12" maxlength="256" required autocomplete="new-password">
+    </div>
+    <button type="submit">Gerar linha para a planilha</button>
+    <div class="access-field">
+     <label for="linhaUsuario">Linha gerada:</label>
+     <textarea id="linhaUsuario" rows="3" readonly></textarea>
+    </div>
+    <p id="erroCadastro" class="message error" role="alert" hidden></p>
+   </form>
+   <div class="access-credential">
+    <button id="gerarSegredo" type="button" class="secondary">Gerar segredo da credencial JWT</button>
+    <div id="segredoGrupo" class="access-field" hidden>
+     <label for="segredoJwt">Segredo para guardar no n8n:</label>
+     <input id="segredoJwt" readonly>
+    </div>
+   </div>
+  </section>
+  <main id="painel" hidden>
+   <!-- Cartões calculados sobre os pedidos filtrados. -->
+   <div class="intro">
+    <section aria-label="Resumo dos pedidos filtrados" class="stats">
+     <div class="stat">
+      <span>
+       Pedidos na consulta
+      </span>
+      <strong id="total">
+       —
+      </strong>
+     </div>
+     <div class="stat">
+      <span>
+       Aguardando entrega
+      </span>
+      <strong id="pending">
+       —
+      </strong>
+     </div>
+     <div class="stat">
+      <span>
+       Entregues
+      </span>
+      <strong id="delivered">
+       —
+      </strong>
+     </div>
+    </section>
+   </div>
+   <!-- Avisos de falha, confirmação, novos pedidos BALCÃO e sincronização atrasada. -->
+   <div class="message error" hidden="" id="error" role="alert">
+   </div>
+   <div class="message success" hidden="" id="success" role="status">
+   </div>
+   <div class="message warning" hidden="" id="balcaoNotice" role="status">
+   </div>
+   <div class="message warning" hidden="" id="stale" role="status">
+   </div>
+   <!-- Ações: alternar ordenação, somente com NF, atualizar, testar som e limpar filtros. -->
+   <div class="status-toolbar">
+    <!-- Executa o fluxo SQL sob demanda, usando a mesma chave informada na conexão. -->
+    <div class="primary-actions">
+     <button id="syncNow" type="button" disabled>Sincronizar pedidos agora</button>
+     <button id="newManual" type="button" disabled>Novo Pedido Manual</button>
+    </div>
+    <div class="sync-actions">
+     <button id="historyButton" type="button" class="secondary" disabled>Consultar histórico</button>
+     <button id="manifestButton" type="button" class="secondary" disabled>Romaneio (0)</button>
+     <button aria-pressed="false" class="secondary" id="sortClients" type="button">
+      Ordenar por clientes A–Z
+     </button>
+     <button aria-pressed="false" class="secondary" id="onlyInvoice" type="button">
+      Somente com NF
+     </button>
+     <button class="secondary" disabled="" id="refresh">
+      Atualizar lista
+     </button>
+     <button class="secondary" id="testSound" title="Ativar ou testar o aviso de novos pedidos em BALCÃO" type="button">
+      Testar som
+     </button>
+     <button class="secondary" id="clearFilters" type="button">
+      Limpar filtros
+     </button>
+    </div>
+   </div>
+   <!-- Pedidos do estoque: filtros na ordem das colunas e tabela dinâmica. -->
+   <section class="panel">
+    <div aria-label="Pedidos do estoque e filtros" class="toolbar" tabindex="0">
+     <h2>
+      Pedidos do estoque
+     </h2>
+     <div class="controls">
+      <select aria-label="Filtrar separação" id="stageFilter">
+       <option value="">
+        Todos os status
+       </option>
+       <option>
+        Aguardando
+       </option>
+       <option>
+        Em Separação
+       </option>
+       <option>
+        Pronto
+       </option>
+       <option>
+        Cancelado
+       </option>
+       <option>
+        BALCÃO
+       </option>
+      </select>
+      <select aria-label="Filtrar operação" id="operationFilter">
+       <option value="">
+        Todas as operações
+       </option>
+      </select>
+      <select aria-label="Filtrar vendedor" id="sellerFilter">
+       <option value="">
+        Todos os vendedores
+       </option>
+      </select>
+      <select aria-label="Filtrar transportadora" id="freightFilter">
+       <option value="">
+        Todas as transportadoras
+       </option>
+      </select>
+      <select aria-label="Filtrar entrega" id="filter">
+       <option value="todos">
+        Todas as entregas
+       </option>
+       <option value="pendentes">
+        Pendentes
+       </option>
+       <option value="entregues">
+        Entregues
+       </option>
+      </select>
+      <input aria-label="Buscar cliente" id="search" placeholder="Buscar cliente, NF, conferência…" type="search"/>
+     </div>
+    </div>
+    <div aria-label="Tabela de pedidos" class="table-wrap" tabindex="0">
+     <table>
+      <thead>
+       <tr>
+        <th scope="col">
+         Status
+        </th>
+        <th scope="col">
+         Operação
+        </th>
+        <th scope="col">
+         Cliente
+        </th>
+        <th scope="col">
+         Conf/NFE
+        </th>
+        <th scope="col">
+         Cod. NF
+        </th>
+        <th scope="col">
+         NF
+        </th>
+        <th scope="col">
+         Data nota / pedido
+        </th>
+        <th scope="col">
+         Vendedor
+        </th>
+        <th scope="col">
+         Forma Frete
+        </th>
+        <th scope="col">
+         VL
+        </th>
+        <th scope="col">
+         Últimas alterações
+        </th>
+        <th scope="col">
+         Entrega
+        </th>
+       </tr>
+      </thead>
+      <!-- Linhas geradas pela função render() a partir dos dados recebidos do n8n. -->
+      <tbody id="rows">
+      </tbody>
+     </table>
+     <div class="empty" id="empty">
+      Aguardando conexão com o n8n.
+     </div>
+    </div>
+    <div class="foot" id="count">
+     Nenhuma consulta carregada
+    </div>
+   </section>
+  </main>
+  <!-- Confirmação de entrega: solicita confirmação antes de enviar a gravação. -->
+  <dialog aria-labelledby="dialogTitle" id="confirmation">
+   <h2 id="dialogTitle">
+    Confirmar entrega
+   </h2>
+   <p id="dialogText">
+   </p>
+   <p class="dialog-note" id="dialogOperator">
+   </p>
+   <div class="message error" hidden="" id="saveError" role="alert">
+   </div>
+   <div class="dialog-actions">
+    <button class="secondary" id="cancel">
+     Cancelar
+    </button>
+    <button id="save">
+     Confirmar entrega
+    </button>
+   </div>
+  </dialog>
+  <!-- Lógica da aplicação: configuração, áudio, filtros, renderização e integração com n8n. -->
+  <!-- Prévia do romaneio: seleção manual, sem gravação ou confirmação de entrega. -->
+  <dialog id="manifestDialog" aria-labelledby="manifestTitle">
+   <h2 id="manifestTitle">Romaneio de coleta</h2>
+   <p id="manifestInfo"></p>
+   <p class="muted">Confira todos os pedidos abaixo. A seleção é mantida ao trocar filtros. Imprimir não confirma a entrega.</p>
+   <div class="dialog-actions">
+    <button id="manifestClear" type="button" class="secondary">Limpar seleção</button>
+    <button id="manifestClose" type="button" class="secondary">Fechar</button>
+    <button id="manifestPrintButton" type="button">Imprimir romaneio</button>
+   </div>
+   <div id="manifestPreview"></div>
+  </dialog>
+  <div id="manifestPrint" aria-hidden="true"></div>
+  <!-- Movimentações avulsas: origem definida e validada no n8n. -->
+  <dialog id="manualDialog" aria-labelledby="manualTitle">
+   <h2 id="manualTitle">Novo Pedido Manual</h2>
+   <p class="muted">Para movimentações que não vêm do sistema. O cadastro começa em Aguardando e permite entrega sem NF.</p>
+   <form id="manualForm">
+    <div class="fields" style="margin-top:16px">
+     <label class="wide">Cliente / destinatário *<input id="manualClient" required maxlength="200" autocomplete="off"></label>
+     <label>Operação *<select id="manualOperation" required></select></label>
+     <label>Forma Frete *<input id="manualFreight" list="manualFreightOptions" required maxlength="200" placeholder="Transportadora, Correios ou retirada"></label>
+     <datalist id="manualFreightOptions"></datalist>
+     <label>Data do pedido *<input id="manualDate" type="date" required></label>
+     <label>Volumes<input id="manualVolumes" type="number" min="1" max="9999" step="1" placeholder="Opcional"></label>
+     <label>Referência do pedido<input id="manualReference" maxlength="100" placeholder="Opcional"></label>
+     <label>Número da NF<input id="manualInvoice" inputmode="numeric" pattern="[1-9][0-9]{0,19}" maxlength="20" placeholder="Opcional"></label>
+     <label class="wide">Descrição / motivo *<textarea id="manualDescription" required maxlength="2000" placeholder="O que será separado ou entregue"></textarea></label>
+    </div>
+    <p id="manualAuthor" class="muted"></p>
+    <div id="manualError" class="message error" role="alert" hidden></div>
+    <div class="dialog-actions"><button id="manualClose" type="button" class="secondary">Fechar</button><button id="manualSave" type="submit">Cadastrar pedido</button></div>
+   </form>
+  </dialog>
+  <!-- Entregas antigas são consultadas somente ao abrir ou pesquisar neste diálogo. -->
+  <dialog id="historyDialog" aria-labelledby="historyTitle">
+   <h2 id="historyTitle">Histórico de entregas</h2>
+   <p>Entregas anteriores aos últimos 60 dias. Datas abaixo referem-se à entrega. Deixe em branco para consultar todo o histórico.</p>
+   <form id="historyForm" class="history-filters">
+    <label>Entregue de<input id="historyFrom" type="date"/></label>
+    <label>Até<input id="historyTo" type="date"/></label>
+    <label>Cliente, NF, código, frete, operação ou responsável<input id="historyQuery" maxlength="120" type="search"/></label>
+    <button id="historySearch" type="submit">Pesquisar histórico</button>
+   </form>
+   <p id="historyInfo" role="status"></p>
+   <div id="historyError" class="message error" role="alert" hidden></div>
+   <div class="history-scroll">
+    <table class="history-table">
+     <thead><tr><th>Cliente</th><th>Cod. NF</th><th>NF</th><th>Data nota / pedido</th><th>Operação</th><th>Forma Frete</th><th>VL</th><th>Entregue em</th><th>Responsável</th><th>Detalhes</th></tr></thead>
+     <tbody id="historyRows"></tbody>
+    </table>
+   </div>
+   <div class="dialog-actions">
+    <button id="historyPrevious" type="button" class="secondary" disabled>Anterior</button>
+    <button id="historyNext" type="button" class="secondary" disabled>Próxima</button>
+    <button id="historyClose" type="button">Fechar histórico</button>
+   </div>
+  </dialog>
+  <script>
+   'use strict';
+   const WEBHOOKS = Object.freeze({
+  "loginUrl": "https://n8n.fergs.org.br/webhook/logistica-interna-login",
+  "listUrl": "https://n8n.fergs.org.br/webhook/logistica-interna-pedidos",
+  "deliveryUrl": "https://n8n.fergs.org.br/webhook/logistica-interna-entrega",
+  "editUrl": "https://n8n.fergs.org.br/webhook/logistica-interna-complemento",
+  "syncUrl": "https://n8n.fergs.org.br/webhook/logistica-interna-sincronizar"
+});
+
+
+   // 02. ESTADO DA TELA — pedidos em memória e controle de conexão.
+   // session invalida respostas de consultas iniciadas antes de uma mudança de sessão.
+   // busy impede consultas simultâneas; pendingWrites bloqueia apenas cada pedido em gravação.
+   const el = id => document.getElementById(id);
+   let orders = [],
+     sync = null,
+     connection = null,
+     timer = null,
+     busy = false,
+
+
+     selected = null,
+     hasLoaded = false,
+     healthy = false,
+     session = 0;
+
+
+   // 03. FORMATAÇÃO — busca sem acentos, datas e horários no fuso de São Paulo.
+   // Gravações independentes por Cod. NF; valores confirmados ficam em orders.
+   // manualEnabled só é habilitado após o n8n confirmar suporte à nova aba.
+   let manualEnabled = false, manualSubmitting = false, manualDraft = null;
+   const isManual = p => p.origem === 'MANUAL';
+   const orderDate = p => p.data_nota || (isManual(p) ? p.data_pedido : '');
+   const rowCache = new Map();
+   // Seleção local por Cod. NF: preservada nos filtros, descartada ao desconectar.
+   const manifestSelection = new Set();
+   const manifestEligible = p => !p.entregue_em && p.status !== 'Cancelado';
+   const selectedManifestOrders = () => orders.filter(p => manifestSelection.has(String(p.numero_codigonf)) && manifestEligible(p)).sort(compareOrders);
+   const escapePrint = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+
+
+   const pendingWrites = new Map(),
+     rowErrors = new Map(),
+     needsRefresh = new Set();
+   let refreshAfterWrites = false;
+   let manualSyncRunning = false;
+   const SYNC_METHOD = 'POST';
+   const rowBusy = p => pendingWrites.has(String(p.numero_codigonf));
+   const rowLocked = p => rowBusy(p) || needsRefresh.has(String(p.numero_codigonf));
+
+
+   function updateConnectionControls() {
+     const pending = pendingWrites.size > 0 || manualSyncRunning || manualSubmitting;
+     el('connect').disabled = pending;
+     el('disconnect').disabled = pending;
+   }
+
+
+   function applySavedOrder(result, id) {
+     if (result.mutation_version !== 1 || !result.pedido ||
+       String(result.pedido.numero_codigonf) !== id || !result.pedido.revisoes) {
+       throw Error(
+         'Resposta sem o pedido confirmado. Atualize os dois nós de verificação do n8n e consulte a lista antes de tentar novamente.'
+       );
+     }
+     orders = orders.map(p => String(p.numero_codigonf) === id ? result.pedido : p);
+     checkBalcao(orders);
+   }
+   async function persistOrder(p, patch = null, delivery = false) {
+     const id = String(p.numero_codigonf);
+     if (!connection || !healthy || rowLocked(p)) return false;
+     let event;
+     try {
+       event = delivery ? (p.event_id || eventId()) : eventId();
+     } catch (e) {
+       message('error', e.message);
+       return false;
+     }
+     session++; // Invalida qualquer consulta iniciada antes desta gravação.
+     pendingWrites.set(id, {
+       patch,
+       delivery
+     });
+     rowErrors.delete(id);
+     updateConnectionControls();
+     render();
+     let ok = false;
+     try {
+       const body = {
+         numero_codigonf: p.numero_codigonf,
+         event_id: event
+       };
+       if (!delivery) Object.assign(body, {
+         alteracoes: patch,
+         revisoes: p.revisoes
+       });
+       const result = await request(delivery ? connection.deliveryUrl : WEBHOOKS.editUrl, {
+         method: 'POST',
+         headers: {
+           'Content-Type': 'application/json'
+         },
+         body: JSON.stringify(body)
+       });
+       applySavedOrder(result, id);
+       ok = true;
+     } catch (e) {
+       // Não presume que uma falha de rede significa que o servidor não gravou.
+       // Mantém os valores anteriores e consulta novamente antes de permitir outra tentativa.
+       rowErrors.set(id, 'Não foi possível confirmar: ' + e.message +
+         ' Confira a lista atualizada.');
+       needsRefresh.add(id);
+       refreshAfterWrites = true;
+     } finally {
+       session++;
+       pendingWrites.delete(id);
+       updateConnectionControls();
+       render();
+       if (!pendingWrites.size && refreshAfterWrites && !busy) {
+         refreshAfterWrites = false;
+         await load();
+       }
+     }
+     return ok;
+   }
+
+
+   const normalize = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+   const date = s => String(s).slice(0, 10).split('-').reverse().join('/');
+   const time = s => new Date(s).toLocaleString('pt-BR', {
+     timeZone: 'America/Sao_Paulo'
+   });
+
+
+   // A primeira consulta estabelece a base; cada código avisa uma vez por conexão.
+
+
+   // 04. ALERTA BALCÃO — primeira consulta silenciosa; um aviso por código de NF por conexão.
+   // A detecção usa a lista completa, independentemente dos filtros visuais.
+   let audioContext = null,
+     balcaoBaseline = false,
+     balcaoSeen = new Set();
+
+
+   function resetBalcao() {
+     balcaoBaseline = false;
+     balcaoSeen.clear();
+   }
+
+
+   // O navegador exige interação do usuário para liberar áudio (Conectar ou Testar som).
+   async function enableSound() {
+     try {
+       const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
+       if (!Audio) return false;
+       if (!audioContext || audioContext.state === 'closed') audioContext = new Audio();
+       if (audioContext.state === 'suspended') await audioContext.resume();
+       return audioContext.state === 'running';
+     } catch {
+       return false;
+     }
+   }
+
+
+   // Gera três tons locais com Web Audio, sem baixar arquivos de áudio.
+   function playBalcaoSound() {
+     if (!audioContext || audioContext.state !== 'running') return false;
+     try {
+       const start = audioContext.currentTime;
+       for (let i = 0; i < 3; i++) {
+         const oscillator = audioContext.createOscillator(),
+           gain = audioContext.createGain(),
+           t = start + i * .28;
+         oscillator.type = 'sine';
+         oscillator.frequency.value = i === 1 ? 1046 : 784;
+         gain.gain.setValueAtTime(0, t);
+         gain.gain.linearRampToValueAtTime(.18, t + .015);
+         gain.gain.exponentialRampToValueAtTime(.001, t + .20);
+         oscillator.connect(gain);
+         gain.connect(audioContext.destination);
+         oscillator.onended = () => {
+           oscillator.disconnect();
+           gain.disconnect();
+         };
+         oscillator.start(t);
+         oscillator.stop(t + .22);
+       }
+       return true;
+     } catch {
+       return false;
+     }
+   }
+
+
+   // Ignora entregues e registra os códigos já vistos para não repetir o aviso a cada consulta.
+   function checkBalcao(list) {
+     const current = list.filter(p => !p.entregue_em && normalize(p.status).trim() === 'balcao');
+     const fresh = current.filter(p => !balcaoSeen.has(String(p.numero_codigonf)));
+     for (const p of current) balcaoSeen.add(String(p.numero_codigonf));
+     if (balcaoBaseline && fresh.length) {
+       const audible = playBalcaoSound();
+       message('balcaoNotice', fresh.length + ' pedido(s) novo(s) em BALCÃO: ' + fresh.map(p => p
+         .nome_cliente).join(', ') + (audible ? '.' :
+         '. Clique em Testar som para ativar o aviso sonoro.'));
+     }
+     balcaoBaseline = true;
+   }
+   el('testSound').onclick = async () => {
+     const enabled = await enableSound();
+     const played = enabled && playBalcaoSound();
+     message('balcaoNotice', played ? 'Som de teste emitido. Confira o volume desta máquina.' :
+       'O navegador não liberou o áudio. Verifique as permissões de som e tente novamente.');
+   };
+
+
+
+
+   // 05. UTILITÁRIOS — telefone e mensagens. Mensagem vazia oculta o bloco e libera espaço.
+   function phone(p) {
+     if (!p.telefone) return 'Não informado';
+     const n = String(p.telefone);
+     return (p.ddd ? '(' + p.ddd + ') ' : '') + ((n.length === 8 || n.length === 9) ? n.slice(0, -4) +
+       '-' + n.slice(-4) : n);
+   }
+
+
+   function message(id, text) {
+     el(id).textContent = text;
+     el(id).hidden = !text;
+   }
+
+
+   function encerrarSessao() {
+     clearInterval(timer);
+     session++;
+     orders = [];
+     connection = null;
+     el('painel').hidden = true;
+     location.reload();
+   }
+   async function request(url, options = {}) {
+     const atual = connection;
+     const headers = { ...options.headers };
+     if (atual) headers.Authorization = "Bearer " + atual.token;
+     const r = await fetch(url, {
+       ...options, headers, cache: "no-store", redirect: "error",
+       credentials: "omit", signal: AbortSignal.timeout(45000)
+     });
+     if (r.status === 401 && atual && atual === connection) {
+       encerrarSessao();
+       throw Error('Sessão encerrada. Entre novamente.');
+     }
+     let data;
+     try {
+       data = await r.json();
+     } catch {
+       throw Error(
+         'O n8n não retornou JSON. Confira a URL de produção e se o fluxo está publicado.');
+     }
+     if (!r.ok || data.ok === false) { const error = Error(data.erro || 'Falha ao executar o fluxo no n8n.'); error.status = r.status; throw error; }
+     return data;
+   }
+
+
+
+
+   // 07. FILTROS E ORDENAÇÃO — padrão por data da nota decrescente e Cod. NF decrescente.
+   // A opção Clientes A–Z dura enquanto a página estiver aberta e não altera os filtros.
+   let onlyInvoice = false,
+     operationOptions = [],
+     sortByClients = false;
+   const compareClients = (a, b) => String(a.nome_cliente ?? '').localeCompare(String(b.nome_cliente ??
+     ''), 'pt-BR', {
+     sensitivity: 'base'
+   }) || String(a.numero_nota ?? '').localeCompare(String(b.numero_nota ?? ''), 'pt-BR', {
+     numeric: true
+   }) || String(a.numero_codigonf).localeCompare(String(b.numero_codigonf), 'pt-BR', {
+     numeric: true
+   });
+
+
+   // Datas ausentes ou inválidas ficam no final. Cod. NF é comparado numericamente.
+   function compareOrders(a, b) {
+     if (sortByClients) return compareClients(a, b);
+     const da = Date.parse(orderDate(a)),
+       db = Date.parse(orderDate(b));
+     if (Number.isFinite(da) !== Number.isFinite(db)) return Number.isFinite(da) ? -1 : 1;
+     return (Number.isFinite(da) ? db - da : 0) || String(b.numero_codigonf ?? '').localeCompare(
+       String(a.numero_codigonf ?? ''), 'pt-BR', {
+         numeric: true
+       }) || compareClients(a, b);
+   }
+   el('sortClients').onclick = () => {
+     sortByClients = !sortByClients;
+     render();
+   };
+   const hasInvoice = p => /^[0-9]+$/.test(String(p.numero_nota ?? '').trim()) && /[1-9]/.test(String(p
+     .numero_nota));
+
+
+   // 08. OPÇÕES E CORES — a ordem de STAGES corresponde às classes CSS stage-0 a stage-4.
+   const STAGES = ['Aguardando', 'Em Separação', 'Pronto', 'Cancelado', 'BALCÃO'];
+
+
+   // Cria células usando textContent para exibir dados como texto, sem interpretar HTML.
+   function td(tr, text, cls) {
+     const c = document.createElement('td');
+     c.textContent = text == null || text === '' ? '—' : String(text);
+     if (cls) c.className = cls;
+     tr.append(c);
+     return c;
+   }
+
+
+   // Recarrega opções sem duplicatas e tenta preservar a seleção anterior do filtro.
+   function refill(id, values, label) {
+     const box = el(id),
+       old = box.value;
+     box.replaceChildren(new Option(label, ''));
+     for (const v of [...new Set(values.filter(Boolean))].sort((a, b) => String(a).localeCompare(
+         String(b), 'pt-BR'))) box.add(new Option(v, v));
+     box.value = old;
+   }
+
+
+   // Cores das operações conhecidas; novas opções recebem uma cor derivada do próprio nome.
+   const OPERATION_COLORS = Object.freeze({
+     "AMIGOS DA FERGS": "#dce9fa",
+     "AUTOR": "#f3dff5",
+     "CLUBE": "#e5def8",
+     "CONSIGNAÇÃO": "#d6eee9",
+     "DEVOLUÇÃO": "#f8dddd",
+     "DOAÇÃO": "#f9e7d1",
+     "ECOMMERCE": "#d9eef7",
+     "EVENTOS": "#f5def0",
+     "OUTROS": "#e7e9ee",
+     "REPOSIÇÃO DA LIVRARIA": "#e7edcd",
+     "SIMPLES REMESSA": "#dce8dc",
+     "VENDA A VISTA/PJ": "#f5efc9",
+     "VENDA A VISTA/PJ (EMITIR 2 NFS)": "#f1dfcc",
+     "VENDA COM BOLETO/PJ": "#dddef7",
+     "VENDA PESSOA FÍSICA": "#f0e5d9"
+   });
+
+
+   function paintOperation(element, value) {
+     const name = String(value || '').trim();
+     let color = OPERATION_COLORS[name];
+     if (name && !color) {
+       let hash = 0;
+       for (const c of name) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+       color = 'hsl(' + (hash % 360) + ' 48% 90%)';
+     }
+     element.style.backgroundColor = color || '#ffffff';
+     element.style.color = '#193648';
+   }
+
+
+   // 09. VISUALIZAÇÃO — aplica filtros, ordena, monta linhas e recalcula cartões.
+   // Esta função não grava dados nem emite som: apenas redesenha a lista em memória.
+   function render() {
+     el('historyButton').disabled = !connection || !healthy;
+     el('newManual').disabled = !connection || !healthy || !manualEnabled || manualSubmitting;
+     el('newManual').title = manualEnabled ? 'Cadastrar uma movimentação avulsa' : 'Atualize os nós do n8n e crie a aba PedidosManuais para habilitar o cadastro';
+     // Pedidos removidos, entregues ou cancelados deixam de ser selecionados automaticamente.
+     const eligibleIds = new Set(orders.filter(manifestEligible).map(p => String(p.numero_codigonf)));
+     for (const id of manifestSelection) if (!eligibleIds.has(id)) manifestSelection.delete(id);
+     const selectedForPrint = selectedManifestOrders();
+     el('manifestButton').textContent = 'Romaneio (' + selectedForPrint.length + ')';
+     el('manifestButton').disabled = !connection || !healthy || !selectedForPrint.length;
+
+
+     el('syncNow').disabled = !connection || manualSyncRunning || pendingWrites.size > 0;
+     el('syncNow').textContent = manualSyncRunning ? 'Solicitando sincronização…' : 'Sincronizar pedidos agora';
+     el('sortClients').textContent = sortByClients ? 'Ordenar por data da nota' :
+       'Ordenar por clientes A–Z';
+     el('sortClients').setAttribute('aria-pressed', String(sortByClients));
+     const q = normalize(el('search').value.trim()),
+       f = el('filter').value,
+       stage = el('stageFilter').value,
+       seller = el('sellerFilter').value,
+       freight = el('freightFilter').value,
+       operation = el('operationFilter').value;
+
+
+     // Combina todos os filtros antes de ordenar; os cartões usam este mesmo resultado.
+     const filtered = orders.filter(p => (!onlyInvoice || hasInvoice(p)) && normalize([p.nome_cliente,
+       p.numero_nota, p.numero_codigonf, p.numero_conferencia, p.operacao_manual, p
+       .operacao_descricao, p.vendedor_nome, p.codigo_rastreio
+     ].join(' ')).includes(q) && (f === 'todos' || (f === 'entregues' ? !!p.entregue_em : !p
+       .entregue_em)) && (!operation || p.operacao_manual === operation) && (!stage || p.status ===
+       stage) && (!seller || p.vendedor_nome === seller) && (!freight || p.transportadora ===
+       freight)).sort(compareOrders);
+     const visibleRows = [];
+
+
+     // Coluna Status: bloqueada após entrega, durante gravação ou quando a conexão não está saudável.
+     for (const p of filtered) {
+       const rowId = String(p.numero_codigonf);
+       const signature = JSON.stringify([p, !!connection, healthy, pendingWrites.get(rowId),
+         needsRefresh.has(rowId), rowErrors.get(rowId), operationOptions, manifestSelection.has(rowId)
+       ]);
+       const cached = rowCache.get(rowId);
+       if (cached?.signature === signature) {
+         visibleRows.push(cached.tr);
+         continue;
+       }
+       const tr = document.createElement('tr');
+       tr.className = 'order-stage-' + STAGES.indexOf(p.status);
+       const cell = td(tr, ''),
+         select = document.createElement('select');
+       cell.textContent = '';
+       for (const v of STAGES) select.add(new Option(v, v));
+       select.value = pendingWrites.get(String(p.numero_codigonf))?.patch?.status ?? p.status;
+       select.className = 'stage-' + STAGES.indexOf(p.status);
+       select.setAttribute('aria-label', 'Status de ' + p.nome_cliente + ' código ' + p
+         .numero_codigonf);
+       select.disabled = !connection || !healthy || rowLocked(p) || !!p.entregue_em;
+       select.onchange = async () => {
+         const value = select.value;
+         select.disabled = true;
+         await savePatch(p, {
+           status: value
+         });
+         render();
+       };
+       cell.append(select);
+       const checkLabel = document.createElement('label');
+       checkLabel.className = 'manifest-check';
+       const checkbox = document.createElement('input');
+       checkbox.type = 'checkbox';
+       checkbox.checked = manifestSelection.has(rowId);
+       checkbox.disabled = !connection || !healthy || rowLocked(p) || !manifestEligible(p);
+       checkbox.setAttribute('aria-label', 'Incluir no romaneio: ' + p.nome_cliente + ', Cod. NF ' + rowId);
+       checkbox.onchange = () => {
+         if (checkbox.checked) manifestSelection.add(rowId); else manifestSelection.delete(rowId);
+         render();
+       };
+       const checkText = document.createElement('span');
+       checkText.textContent = 'Romaneio';
+       checkLabel.append(checkbox, checkText);
+       cell.append(checkLabel);
+       if (rowBusy(p) || rowErrors.has(String(p.numero_codigonf))) {
+         const feedback = document.createElement('small');
+         feedback.className = 'sub';
+         feedback.setAttribute('role', 'status');
+         feedback.textContent = rowBusy(p) ? 'Salvando…' : rowErrors.get(String(p.numero_codigonf));
+         cell.append(feedback);
+       }
+
+
+       // Coluna Operação: opções recebidas da aba Operação; também bloqueada após entrega.
+       const opCell = td(tr, '');
+       opCell.textContent = '';
+       const opSelect = document.createElement('select');
+       opSelect.className = 'operation-select';
+       opSelect.setAttribute('aria-label', 'Operação de ' + p.nome_cliente + ' código ' + p
+         .numero_codigonf);
+       const placeholder = new Option('Selecionar operação', '');
+       placeholder.disabled = true;
+       opSelect.add(placeholder);
+       for (const name of operationOptions) {
+         const option = new Option(name, name);
+         paintOperation(option, name);
+         opSelect.add(option);
+       }
+       const current = pendingWrites.get(String(p.numero_codigonf))?.patch?.operacao_manual ?? p
+         .operacao_manual ?? '';
+       if (current && !operationOptions.includes(current)) {
+         const legacy = new Option(current + ' (fora da lista)', current);
+         legacy.disabled = true;
+         opSelect.add(legacy);
+       }
+       opSelect.value = current;
+       paintOperation(opSelect, current);
+       opSelect.title = current || 'Selecione a operação';
+       opSelect.disabled = !connection || !healthy || rowLocked(p) || !!p.entregue_em || !
+         operationOptions
+         .length;
+       opSelect.onchange = async () => {
+         const value = opSelect.value;
+         opSelect.disabled = true;
+         await savePatch(p, {
+           operacao_manual: value
+         });
+         render();
+       };
+       opCell.append(opSelect);
+
+
+       // Dados do pedido: cliente/telefone, conferência, Cod. NF, NF, data, vendedor, frete e volumes.
+       const client = td(tr, p.nome_cliente);
+       const sub = document.createElement('small');
+       sub.className = 'sub';
+       sub.textContent = phone(p);
+       client.append(sub);
+       if (isManual(p)) {
+         const badge = document.createElement('span');
+         badge.className = 'manual-badge'; badge.textContent = 'PEDIDO MANUAL';
+         const description = document.createElement('small');
+         description.className = 'sub'; description.textContent = p.observacao || p.descricao || '';
+         client.append(badge, description);
+       }
+       for (const value of [p.numero_conferencia, p.numero_codigonf, p.numero_nota, orderDate(p) ? date(orderDate(p)) : '']) td(tr, value);
+       td(tr, p.vendedor_nome);
+       const carrier = td(tr, p.transportadora, 'wrap');
+       if (p.codigo_rastreio) {
+         const track = document.createElement('small');
+         track.className = 'sub';
+         track.textContent = 'Rastreio: ' + p.codigo_rastreio;
+         carrier.append(track);
+       }
+       td(tr, p.volumes);
+
+
+       // Auditoria: exibe responsável e horário da última alteração de Status e de Operação.
+       const log = td(tr, '');
+       log.textContent = '';
+       if (isManual(p)) { const created = document.createElement('small'); created.className='sub'; created.textContent='Cadastro: '+(p.criado_por||'—')+(p.criado_em?' · '+time(p.criado_em):''); log.append(created); }
+       for (const [label, person, stamp] of [
+           ['Status', p.status_alterado_por, p.status_alterado_em],
+           ['Operação', p.operacao_alterado_por, p.operacao_alterado_em]
+         ]) {
+         if (!person && !stamp) continue;
+         const entry = document.createElement('div');
+         entry.className = 'change-log';
+         const actor = document.createElement('span');
+         actor.textContent = label + ': ' + (person || 'Responsável não informado');
+         entry.append(actor);
+         if (stamp) {
+           const when = document.createElement('small');
+           when.className = 'sub';
+           when.textContent = time(stamp);
+           entry.append(when);
+         }
+         log.append(entry);
+       }
+       if (!log.children.length) log.textContent = 'Sem alterações';
+       if (p.operacao_manual && !Object.prototype.hasOwnProperty.call(p, 'operacao_alterado_em')) {
+         const notice = document.createElement('small');
+         notice.className = 'sub';
+         notice.textContent = 'Atualize o fluxo para exibir o log de Operação';
+         log.append(notice);
+       }
+
+
+
+
+       // Entrega: mostra confirmação existente ou permite entregar pedidos com NF, exceto cancelados.
+       const action = td(tr, '');
+       action.textContent = '';
+       if (p.entregue_em) {
+         const badge = document.createElement('span');
+         badge.className = 'status delivered';
+         badge.textContent = 'Entregue';
+         const detail = document.createElement('small');
+         detail.className = 'sub';
+         detail.textContent = time(p.entregue_em) + ' · ' + p.entregue_por;
+         action.append(badge, detail);
+       } else {
+         const button = document.createElement('button');
+         button.textContent = 'Marcar como entregue';
+         button.disabled = !connection || !healthy || rowLocked(p) || (!isManual(p) && (!p.numero_nota || p.numero_nota === '0')) || p.status === 'Cancelado';
+         button.onclick = () => openConfirmation(p);
+         action.append(button);
+         if (!p.numero_nota && !isManual(p)) {
+           const note = document.createElement('small');
+           note.className = 'sub';
+           note.textContent = 'Aguardando número da NF';
+           action.append(note);
+         }
+       }
+       rowCache.set(rowId, {
+         signature,
+         tr
+       });
+       visibleRows.push(tr);
+     }
+
+
+     // Estado vazio, contagem e cartões refletem os filtros atualmente selecionados.
+     // Reconcilia apenas linhas diferentes e mantém intactos os controles das demais.
+     const tbody = el('rows');
+     const visibleSet = new Set(visibleRows);
+     for (const row of Array.from(tbody.children))
+       if (!visibleSet.has(row)) row.remove();
+     visibleRows.forEach((row, index) => {
+       if (tbody.children[index] !== row) tbody.insertBefore(row, tbody.children[index] || null);
+     });
+     const visibleIds = new Set(filtered.map(p => String(p.numero_codigonf)));
+     for (const id of rowCache.keys())
+       if (!visibleIds.has(id)) rowCache.delete(id);
+     el('empty').hidden = filtered.length > 0;
+     el('empty').textContent = !hasLoaded ? 'Aguardando conexão com o n8n.' : !sync ?
+       'Execute a primeira sincronização no n8n.' : orders.length === 0 ?
+       'Nenhum pedido encontrado no período consultado.' : 'Nenhum pedido corresponde ao filtro.';
+     el('count').textContent = hasLoaded ?
+       `${filtered.length} de ${orders.length} pedidos · ${sortByClients ? 'Clientes A–Z' : 'Data nota / pedido e código decrescentes'}` :
+       'Nenhuma consulta carregada';
+     for (const [id, count] of [
+         ['total', filtered.length],
+         ['pending', filtered.filter(p => !p.entregue_em).length],
+         ['delivered', filtered.filter(p => p.entregue_em).length]
+       ]) el(id).textContent = hasLoaded ? count : '—';
+   }
+
+
+   // 10. GRAVAÇÃO MANUAL — envia apenas os campos alterados, revisões e identificador do evento.
+   // O Cod. NF identifica o pedido. O n8n registra a auditoria e verifica conflitos.
+   // Em sucesso, atualiza somente o registro devolvido pelo n8n; não consulta a lista inteira.
+   async function savePatch(p, patch) {
+     return persistOrder(p, patch);
+   }
+
+
+   // 11. ATUALIZAÇÃO — consulta o n8n, valida o contrato, atualiza opções e verifica BALCÃO.
+   // Limpa avisos transitórios em cada consulta; um novo BALCÃO pode gerar novo aviso.
+   // Em falha, mantém a última lista e bloqueia edições até recuperar a conexão.
+   // Sincronização SQL atrasada há mais de 30 minutos gera aviso separado.
+   async function load() {
+     if (!connection || busy) return;
+     if (pendingWrites.size) {
+       refreshAfterWrites = true;
+       return;
+     }
+     message('success', '');
+     message('balcaoNotice', '');
+     busy = true;
+     const version = session;
+     el('refresh').disabled = true;
+     try {
+       const data = await request(connection.listUrl);
+       if (version !== session) return;
+       if (data.retention_version !== 1 || data.modo !== 'operacional') throw Error('Atualize o fluxo n8n para a versão com pendências e histórico.');
+       if (!Array.isArray(data.pedidos)) throw Error(
+         'Resposta sem a lista de pedidos. Confira o fluxo de consulta.');
+       if (!Array.isArray(data.operacoes) || !data.operacoes.length) throw Error(
+         'Atualize o fluxo n8n para carregar a lista da aba Operação.');
+       operationOptions = data.operacoes.filter(v => typeof v === 'string' && v.trim());
+       if (data.pedidos.some(p => !p.numero_codigonf || !p.revisoes)) throw Error(
+         'Resposta incompatível. Publique o novo fluxo Logística.');
+       orders = data.pedidos;
+       manualEnabled = data.manual_enabled === true;
+       needsRefresh.clear();
+       refill('operationFilter', [...operationOptions, ...orders.map(p => p.operacao_manual)],
+         'Todas as operações');
+       for (const option of el('operationFilter').options) paintOperation(option, option.value);
+       paintOperation(el('operationFilter'), el('operationFilter').value);
+       refill('sellerFilter', orders.map(p => p.vendedor_nome), 'Todos os vendedores');
+       refill('freightFilter', orders.map(p => p.transportadora), 'Todas as transportadoras');
+       checkBalcao(orders);
+       sync = data.sincronizacao;
+       hasLoaded = true;
+       healthy = true;
+       message('error', '');
+       message('stale', sync && Date.now() - Date.parse(sync.atualizado_em) > 30 * 60000 ?
+         'A sincronização do SQL está há mais de 30 minutos sem atualizar. Verifique o fluxo agendado no n8n.' :
+         '');
+       render();
+     } catch (e) {
+       if (version !== session) return;
+       healthy = false;
+       message('error', (e instanceof TypeError ?
+         'Não foi possível acessar o n8n. Confira rede, HTTPS, CORS e a URL configurada.' : e
+         .message) + ' A última lista carregada foi mantida.');
+       render();
+     } finally {
+       busy = false;
+       el('refresh').disabled = !connection;
+       if (refreshAfterWrites && !pendingWrites.size && connection) {
+         refreshAfterWrites = false;
+         void load();
+       }
+     }
+   }
+
+
+   el('setup').onsubmit = async event => {
+     event.preventDefault();
+     if (el('connect').disabled) return;
+     el('connect').disabled = true;
+     message('loginError', '');
+     void enableSound();
+     try {
+       const auth = await request(WEBHOOKS.loginUrl, {
+         method: 'POST', headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify({ usuario: el('usuario').value.trim(), senha: el('senha').value })
+       });
+       if (typeof auth.token !== 'string' || !auth.nome) throw Error('Resposta de login inválida.');
+       connection = { name: auth.nome, token: auth.token, listUrl: WEBHOOKS.listUrl, deliveryUrl: WEBHOOKS.deliveryUrl };
+       el('operator').textContent = auth.nome;
+       el('disconnect').hidden = false;
+       el('login').hidden = true;
+       el('painel').hidden = false;
+       await load();
+       if (connection) timer = setInterval(load, 30000);
+     } catch (error) { message('loginError', error.message); }
+     finally {
+       el('senha').value = '';
+       el('connect').disabled = false;
+     }
+   };
+   el('disconnect').onclick = () => {
+     if (!pendingWrites.size && !manualSyncRunning && !manualSubmitting) encerrarSessao();
+   };
+
+
+   // 13. AÇÕES DA LISTA — limpar filtros preserva a escolha de ordenação.
+   el('clearFilters').onclick = () => {
+     el('search').value = '';
+     el('filter').value = 'todos';
+     for (const id of ['stageFilter', 'operationFilter', 'sellerFilter', 'freightFilter']) el(id)
+       .value = '';
+     onlyInvoice = false;
+     paintOperation(el('operationFilter'), '');
+     el('onlyInvoice').setAttribute('aria-pressed', 'false');
+     render();
+   };
+   el('onlyInvoice').onclick = () => {
+     onlyInvoice = !onlyInvoice;
+     el('onlyInvoice').setAttribute('aria-pressed', String(onlyInvoice));
+     render();
+   };
+
+
+   // Mudanças nos filtros redesenham a lista local; Atualizar lista consulta o servidor.
+   el('operationFilter').onchange = () => {
+     paintOperation(el('operationFilter'), el('operationFilter').value);
+     render();
+   };
+   el('stageFilter').onchange = render;
+   el('sellerFilter').onchange = render;
+   el('freightFilter').onchange = render;
+   el('search').oninput = render;
+   el('filter').onchange = render;
+   el('refresh').onclick = load;
+
+
+   // 14. ENTREGA — identificador único permite reconhecer novas tentativas do mesmo evento.
+   function eventId() {
+     if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+     if (globalThis.crypto?.getRandomValues) {
+       const b = new Uint8Array(16);
+       crypto.getRandomValues(b);
+       return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+     }
+     throw Error(
+       'O navegador não consegue gerar o identificador da entrega. Use Chrome ou Edge atualizado.');
+   }
+
+
+   // Abre a confirmação com o responsável e o pedido selecionado; ainda não grava nada.
+   function openConfirmation(p) {
+     try {
+       selected = {
+         ...p,
+         event_id: eventId()
+       };
+       message('saveError', '');
+       el('dialogText').textContent =
+         `Marcar ${isManual(p) ? 'o pedido manual ' + p.numero_codigonf : 'a nota ' + p.numero_nota} de ${p.nome_cliente} como entregue? O status será atualizado para Pronto.`;
+       el('dialogOperator').textContent = `Responsável: ${connection.name}`;
+       el('confirmation').showModal();
+     } catch (e) {
+       message('error', e.message);
+     }
+   }
+   el('cancel').onclick = () => {
+     el('confirmation').close();
+     selected = null;
+   };
+   el('confirmation').addEventListener('cancel', () => {
+     selected = null;
+   });
+
+
+   // Confirma a intenção e fecha o diálogo para permitir trabalhar em outros pedidos.
+   // A linha mostra Salvando…; só fica Entregue depois da confirmação do servidor.
+   el('save').onclick = async () => {
+     if (!selected || !connection || rowLocked(selected)) return;
+     const p = selected;
+     selected = null;
+     el('confirmation').close();
+     await persistOrder(p, null, true);
+   };
+   // SINCRONIZAÇÃO MANUAL — chama o fluxo SQL. HTTP 2xx confirma recebimento,
+   // não necessariamente o fim do processamento (depende do modo de resposta do webhook).
+   // Não repete automaticamente em caso de falha, evitando disparar duas execuções.
+   el('syncNow').onclick = async () => {
+     if (!connection || manualSyncRunning || pendingWrites.size) return;
+     manualSyncRunning = true;
+     updateConnectionControls();
+     message('error', '');
+     message('success', '');
+     render();
+     try {
+       await request(WEBHOOKS.syncUrl, { method: SYNC_METHOD });
+       await load();
+       message('success', 'Sincronização solicitada ao n8n. Os dados aparecerão quando o fluxo concluir, nas próximas atualizações da lista.');
+     } catch (e) {
+       message('error', 'Não foi possível confirmar a sincronização: ' + e.message + ' Confira a execução no n8n antes de tentar novamente.');
+     } finally {
+       manualSyncRunning = false;
+       updateConnectionControls();
+       render();
+     }
+   };
+
+
+
+
+   // ROMANEIO — gera uma folha por Forma Frete; não envia dados nem altera entregas.
+   function buildManifest(pedidos) {
+     const groups = new Map();
+     for (const p of pedidos) {
+       const freight = p.transportadora || 'Forma Frete não informada';
+       if (!groups.has(freight)) groups.set(freight, []);
+       groups.get(freight).push(p);
+     }
+     const issuedAt = time(new Date().toISOString());
+     return [...groups].map(([freight, list]) => {
+       let volumes = 0, unknown = 0;
+       for (const p of list) {
+         const count = Number(p.volumes);
+         if (String(p.volumes ?? '').trim() && Number.isInteger(count) && count >= 0) volumes += count;
+         else unknown++;
+       }
+       const rows = list.map((p, index) => '<tr>' + [index + 1, p.numero_codigonf, p.numero_conferencia || '—', p.numero_nota || 'Sem NF', orderDate(p) ? date(orderDate(p)) : '—', (isManual(p) ? 'PEDIDO MANUAL — ' : '') + p.nome_cliente, p.volumes ?? '—'].map(v => '<td>' + escapePrint(v) + '</td>').join('') + '</tr>').join('');
+       return '<section class="manifest-sheet"><h2>FERGS — Romaneio de coleta</h2>' +
+         '<p><strong>Forma Frete / Transportadora:</strong> ' + escapePrint(freight) + '</p>' +
+         '<p><strong>Emitido em:</strong> ' + escapePrint(issuedAt) + ' · <strong>Responsável:</strong> ' + escapePrint(connection.name) + '</p>' +
+         '<table><thead><tr><th>Item</th><th>Cod. NF</th><th>Conferência</th><th>NF</th><th>Data nota / pedido</th><th>Cliente</th><th>Volumes</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+         '<p><strong>Pedidos:</strong> ' + list.length + ' · <strong>Volumes informados:</strong> ' + volumes + (unknown ? ' · Sem quantidade informada: ' + unknown + ' pedido(s)' : '') + '</p>' +
+         '<div class="manifest-signature"><p>Recebidos para transporte os pedidos relacionados acima.</p>' +
+         '<p>Data da coleta: ____/____/________ &nbsp; Hora: ____:____</p>' +
+         '<p>Nome do coletor: __________________________________________________</p>' +
+         '<p>Transportadora: __________________________ Placa: __________________</p>' +
+         '<p>Assinatura do coletor: ______________________________________________</p>' +
+         '<p>Conferência FERGS: ________________________________________________</p></div></section>';
+     }).join('');
+   }
+   let manifestPreviewSignature = null;
+   function prepareManifest() {
+     const list = selectedManifestOrders();
+     if (!connection || !healthy || !list.length) return false;
+     if (list.some(rowLocked)) {
+       message('error', 'Aguarde a gravação dos pedidos selecionados ou atualize a lista antes de imprimir.');
+       return false;
+     }
+     el('manifestInfo').textContent = list.length + ' pedido(s) selecionado(s). Cada Forma Frete terá seu próprio romaneio.';
+     manifestPreviewSignature = JSON.stringify([list, connection.name]);
+     el('manifestPreview').innerHTML = buildManifest(list);
+     return true;
+   }
+   el('manifestButton').onclick = () => {
+     if (prepareManifest()) el('manifestDialog').showModal();
+   };
+   el('manifestClose').onclick = () => el('manifestDialog').close();
+   el('manifestClear').onclick = () => {
+     manifestSelection.clear();
+     el('manifestDialog').close();
+     render();
+   };
+   el('manifestPrintButton').onclick = () => {
+     // Atualiza a prévia se outro usuário alterou um pedido enquanto o diálogo estava aberto.
+     const previous = manifestPreviewSignature;
+     if (!prepareManifest()) {
+       el('manifestDialog').close();
+       message('error', 'Não foi possível preparar o romaneio. Confira os pedidos selecionados e sua conexão.');
+       return;
+     }
+     if (previous !== manifestPreviewSignature) {
+       el('manifestInfo').textContent = 'Os pedidos mudaram desde a prévia. Confira a relação atualizada e clique em Imprimir novamente.';
+       return;
+     }
+     // A lista é reconstruída no clique; a impressão contém somente dados operacionais.
+     el('manifestPrint').innerHTML = el('manifestPreview').innerHTML;
+     el('manifestDialog').close();
+     window.print();
+   };
+
+
+
+
+   // CADASTRO MANUAL — usa o webhook de complementos; nunca inventa uma NF.
+   const manualFields = {nome_cliente:'manualClient', operacao_manual:'manualOperation', forma_frete:'manualFreight', descricao:'manualDescription', numero_volumes:'manualVolumes', numero_nota:'manualInvoice', referencia_pedido:'manualReference', data_pedido:'manualDate'};
+   function manualControls() {
+     for (const id of Object.values(manualFields)) el(id).disabled = manualSubmitting || !!manualDraft;
+     el('manualSave').disabled = manualSubmitting;
+     el('manualSave').textContent = manualSubmitting ? 'Cadastrando…' : manualDraft ? 'Tentar confirmar novamente' : 'Cadastrar pedido';
+     el('manualClose').disabled = manualSubmitting;
+   }
+   el('newManual').onclick = () => {
+     if (!connection || !healthy || !manualEnabled || manualSubmitting) return;
+     if (!manualDraft) {
+       el('manualForm').reset();
+       refill('manualOperation', operationOptions, 'Selecione a operação');
+       el('manualOperation').value='';
+       el('manualFreightOptions').replaceChildren();
+       for (const value of [...new Set(orders.map(p=>p.transportadora).filter(Boolean))].sort()) el('manualFreightOptions').append(new Option(value,value));
+       el('manualDate').value = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+       message('manualError','');
+     }
+     el('manualAuthor').textContent='Responsável: '+connection.name+' · Status inicial: Aguardando';
+     manualControls();
+     el('manualDialog').showModal();
+   };
+   el('manualClose').onclick=()=>{if(!manualSubmitting)el('manualDialog').close();};
+   el('manualDialog').addEventListener('cancel',e=>{if(manualSubmitting)e.preventDefault();});
+   el('manualForm').onsubmit=async e=>{
+     e.preventDefault();
+     if(!connection || !healthy || manualSubmitting || !manualEnabled)return;
+     if(!manualDraft) {
+       if(!el('manualForm').reportValidity())return;
+       let event;
+       try{event=eventId();}catch(err){message('manualError',err.message);return;}
+       manualDraft={acao:'criar_manual',event_id:event,pedido:Object.fromEntries(Object.entries(manualFields).map(([k,id])=>[k,el(id).value.trim()]))};
+     }
+     // Em erro de rede, conserva o mesmo evento e os mesmos dados para evitar duplicidade.
+     const id='MAN-'+manualDraft.event_id.replace(/-/g,'').toUpperCase();
+     manualSubmitting=true;session++;
+     pendingWrites.set(id,{creation:true});updateConnectionControls();manualControls();render();
+     message('manualError','');
+     try {
+       const result=await request(WEBHOOKS.editUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(manualDraft)});
+       if(result.mutation_version!==1||!result.pedido||result.pedido.origem!=='MANUAL'||result.pedido.numero_codigonf!==id||!result.pedido.revisoes)throw Error('O n8n não devolveu o cadastro confirmado. Confira os nós atualizados.');
+       orders=orders.filter(p=>String(p.numero_codigonf)!==id);orders.push(result.pedido);
+       refill('freightFilter',orders.map(p=>p.transportadora),'Todas as transportadoras');
+       manualDraft=null;el('manualDialog').close();
+       message('success','Pedido manual cadastrado: '+id+'. Se não aparecer na lista, confira os filtros selecionados.');
+     } catch(err) {
+       // HTTP 400 é uma rejeição de validação antes da gravação; permite corrigir os campos.
+       if(err.status===400)manualDraft=null;
+       message('manualError',err.message+(manualDraft?' Os dados foram preservados. Tente confirmar novamente para recuperar o mesmo cadastro, sem criar outro.':''));
+     } finally {
+       manualSubmitting=false;session++;pendingWrites.delete(id);updateConnectionControls();manualControls();render();
+       if(!pendingWrites.size&&refreshAfterWrites&&!busy){refreshAfterWrites=false;await load();}
+     }
+   };
+
+
+   // 16. HISTÓRICO — leitura sob demanda, independente dos filtros e da atualização da tela principal.
+   // As datas filtram a entrega (fuso de São Paulo). Campos vazios consultam todo o histórico.
+   let historyRequest = 0, historyPage = 1, historyPages = 1;
+   let historyCriteria = {de:'', ate:'', busca:''};
+   function historyBusy(value) {
+     el('historySearch').disabled = value;
+     el('historyPrevious').disabled = value || historyPage <= 1;
+     el('historyNext').disabled = value || historyPage >= historyPages;
+   }
+   function closeHistory() {
+     historyRequest++; // Uma resposta atrasada não reabre nem repovoa o diálogo fechado.
+     el('historyDialog').close();
+     el('historyRows').replaceChildren();
+   }
+   async function loadHistory(page = 1) {
+     if (!connection || !el('historyDialog').open) return;
+     const ticket = ++historyRequest, activeConnection = connection;
+     historyBusy(true);
+     el('historyRows').replaceChildren();
+     el('historyInfo').textContent = 'Consultando entregas anteriores aos últimos 60 dias…';
+     message('historyError', '');
+     try {
+       const url = new URL(activeConnection.listUrl);
+       url.searchParams.set('modo', 'historico');
+       url.searchParams.set('pagina', String(page));
+       for (const [key, value] of Object.entries(historyCriteria)) if (value) url.searchParams.set(key, value);
+       const data = await request(url.href);
+       if (ticket !== historyRequest || activeConnection !== connection || !el('historyDialog').open) return;
+       if (data.retention_version !== 1 || data.modo !== 'historico' || !data.historico || !Array.isArray(data.pedidos)) {
+         throw Error('Atualize o fluxo n8n para habilitar a consulta de histórico.');
+       }
+       historyPage = data.historico.pagina;
+       historyPages = data.historico.total_paginas;
+       const stamp = value => value ? new Date(value).toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo'}) : '—';
+       for (const p of data.pedidos) {
+         const tr = document.createElement('tr');
+         // Conteúdo externo é sempre texto: nunca HTML executável.
+         const values = [p.nome_cliente, p.numero_codigonf, p.numero_nota || 'Sem NF',
+           orderDate(p) ? date(orderDate(p)) : '—', p.operacao_manual || '—',
+           p.transportadora, p.volumes, stamp(p.entregue_em), p.entregue_por];
+         for (const value of values) {
+           const td = document.createElement('td');
+           td.textContent = String(value ?? '—');
+           tr.append(td);
+         }
+         const td = document.createElement('td'), details = document.createElement('details');
+         const summary = document.createElement('summary'), text = document.createElement('div');
+         summary.textContent = 'Detalhes';
+         text.style.whiteSpace = 'pre-line';
+         text.textContent = [
+           'Origem: ' + (isManual(p) ? 'Pedido manual' : 'Sistema'),
+           'Conferência / pedido: ' + (p.numero_conferencia || '—'),
+           'Vendedor: ' + (p.vendedor_nome || '—'),
+           'Natureza: ' + (p.operacao_descricao || '—'),
+           'Rastreio: ' + (p.codigo_rastreio || '—'),
+           'Descrição: ' + (p.observacao || '—'),
+           'Status: ' + p.status + ' · ' + (p.status_alterado_por || '—') + ' · ' + stamp(p.status_alterado_em),
+           'Operação alterada por: ' + (p.operacao_alterado_por || '—') + ' · ' + stamp(p.operacao_alterado_em)
+         ].join('\n');
+         details.append(summary, text); td.append(details); tr.append(td);
+         el('historyRows').append(tr);
+       }
+       el('historyInfo').textContent = data.historico.total
+         ? `${data.historico.total} entrega(s) · Página ${historyPage} de ${historyPages} · ${data.pedidos.length} nesta página`
+         : 'Nenhuma entrega anterior aos últimos 60 dias corresponde à consulta.';
+       if (data.historico.entregas_sem_cadastro) message('historyError',
+         `${data.historico.entregas_sem_cadastro} registro(s) de entrega sem cadastro correspondente. Para recuperar seus detalhes, restaure os cadastros a partir de um backup ou do sistema.`);
+     } catch (error) {
+       if (ticket !== historyRequest || activeConnection !== connection) return;
+       el('historyInfo').textContent = 'Consulta não concluída.';
+       historyPage = historyPages = 1;
+       message('historyError', error.message);
+     } finally {
+       if (ticket === historyRequest && activeConnection === connection) historyBusy(false);
+     }
+   }
+   el('historyButton').onclick = () => {
+     if (!connection || !healthy) return;
+     historyCriteria = {de:'', ate:'', busca:''};
+     for (const id of ['historyFrom', 'historyTo', 'historyQuery']) el(id).value = '';
+     historyPage = historyPages = 1;
+     el('historyDialog').showModal();
+     void loadHistory();
+   };
+   el('historyClose').onclick = closeHistory;
+   el('historyDialog').addEventListener('cancel', event => {event.preventDefault(); closeHistory();});
+   el('historyForm').onsubmit = event => {
+     event.preventDefault();
+     const de = el('historyFrom').value, ate = el('historyTo').value;
+     if (de && ate && de > ate) {message('historyError', 'A data inicial deve ser anterior ou igual à final.'); return;}
+     historyCriteria = {de, ate, busca:el('historyQuery').value.trim()};
+     void loadHistory(1);
+   };
+   el('historyPrevious').onclick = () => {if (historyPage > 1) void loadHistory(historyPage - 1);};
+   el('historyNext').onclick = () => {if (historyPage < historyPages) void loadHistory(historyPage + 1);};
+
+
+   const hex = buffer => Array.from(new Uint8Array(buffer), n => n.toString(16).padStart(2, '0')).join('');
+   if (location.hash === '#cadastro') {
+     el('login').hidden = true;
+     el('cadastro').hidden = false;
+     el('operator').textContent = 'Cadastro de operadores';
+     el('gerarSegredo').onclick = () => {
+       el('segredoJwt').value = hex(crypto.getRandomValues(new Uint8Array(32)));
+       el('segredoGrupo').hidden = false;
+     };
+     el('cadastroForm').onsubmit = async event => {
+       event.preventDefault();
+       const form = event.currentTarget;
+       const { usuario: entrada, nome: entradaNome, senha } = Object.fromEntries(new FormData(form));
+       const usuario = entrada.trim().toLowerCase();
+       const nome = entradaNome.trim();
+       const botao = form.querySelector('button');
+       el('linhaUsuario').value = '';
+       message('erroCadastro', '');
+       botao.disabled = true;
+       try {
+         if (!/^[a-z0-9][a-z0-9._-]{1,39}$/.test(usuario) || !nome || /^[=+\-@]/.test(nome) ||
+           /[\x00-\x1f\x7f]/.test(nome) || (nome + ' (' + usuario + ')').length > 100 ||
+           senha.length < 12 || senha.length > 256) {
+           throw Error('Use um usuário curto sem espaços, nome válido e senha de 12 a 256 caracteres.');
+         }
+         const salt = crypto.getRandomValues(new Uint8Array(16));
+         const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveBits']);
+         const hash = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt, iterations:600000 }, key, 256);
+         const senhaHash = ['pbkdf2-sha256', '600000', hex(salt), hex(hash)].join(':');
+         el('linhaUsuario').value = [usuario, nome, senhaHash, 'SIM'].join('\t');
+         el('linhaUsuario').select();
+       } catch (error) {
+         message('erroCadastro', error.message);
+       } finally {
+         form.elements.senha.value = '';
+         botao.disabled = false;
+       }
+     };
+   }
+
+
+   // 17. INICIALIZAÇÃO — exibe a tela desconectada e aguarda login do operador.
+
+
+   render();
+  </script>
+ </body>
+</html>
